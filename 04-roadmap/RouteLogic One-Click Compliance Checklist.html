@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RouteLogic One-Click Compliance Checklist</title>
+<meta name="claude:search" content="Clickable prototype of a dispatch compliance checklist. Review pre-filled shipment checks, fix missing values, confirm attestations and submit from a departure-sorted queue. Uses sample data and sample rules, with test switches for failure cases.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&family=Barlow+Semi+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14263d;--mute:#56657a;--line:#c9d1dc;--go:#14603f;--warn:#fff1c7;--wink:#7a4b00;--bad:#a82a1f;box-sizing:border-box;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1926;--card:#182536;--ink:#e8eef6;--mute:#a2b1c5;--line:#34465e;--go:#5fcf9d;--warn:#3d3010;--wink:#ffd36b;--bad:#ff9288;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1926;--card:#182536;--ink:#e8eef6;--mute:#a2b1c5;--line:#34465e;--go:#5fcf9d;--warn:#3d3010;--wink:#ffd36b;--bad:#ff9288;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 16px 40px}
+h1,h2,.time{font-family:'Barlow Semi Condensed',Barlow,sans-serif;line-height:1.15;margin:0}h1{font-size:30px}h2{font-size:20px;margin-bottom:8px}
+p{margin:6px 0}small,.mute{color:var(--mute)}
+.row{background:var(--card);border-bottom:1px solid var(--line);padding:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.time{font-size:32px;min-width:80px}.grow{flex:1;min-width:150px}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-top:14px}
+.pin{border:2px solid var(--wink)}
+.note{background:var(--warn);color:var(--wink);padding:10px 12px;border-radius:4px;margin-top:12px}
+label{display:block;margin-top:10px;font-weight:500}
+input:not([type=checkbox]),select{display:block;width:100%;font:inherit;padding:8px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px}
+[aria-invalid=true]{border-color:var(--bad)!important;border-width:2px!important}
+.err{color:var(--bad);font-size:14px}.tag{background:var(--warn);color:var(--wink);font-size:13px;padding:0 6px;border-radius:3px;margin-left:6px}
+.att{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.att input{width:20px;height:20px;flex:none}
+button{font:inherit;font-weight:700;padding:9px 16px;border-radius:4px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--card)}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.done{color:var(--go);font-weight:700}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:12px}details label{font-weight:400}
+</style></head><body><div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h=React.createElement,{useState}=React,USER='Sam Rivera (sample)';
+const SHIPS=[
+ {id:'RL-4821',dep:'14:30',kind:'Normal',data:{country:'United States',city:'Trenton, NJ',driver:'Maria Chen',licence:'D4471-8820',expiry:'2028-05-31',unit:'TRK-112',plate:'XKL-48R',inspect:'2027-03-15',weight:'8200',seal:'SL-90314'}},
+ {id:'RL-4817',dep:'13:45',kind:'Missing data',data:{country:'United States',city:'Allentown, PA',driver:'Devon Brooks',licence:'D1093-5567',unit:'TRK-087',plate:'MNP-22T',inspect:'2027-01-20',weight:'6400'}},
+ {id:'RL-4830',dep:'16:00',kind:'Cross-border',data:{country:'Canada',city:'Toronto, ON',driver:'Priya Nair',licence:'D7720-3141',expiry:'2027-11-02',unit:'TRK-140',plate:'BRT-90K',inspect:'2027-06-01',weight:'11250',seal:'SL-90388',customs:'CA-2026-00817',code:'870830',value:'48500'}}];
+const d=new Date(),TODAY=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const req=v=>v&&v.trim()?'':'Enter this value.';
+const date=what=>v=>!v?'Enter the '+what+' date.':v<TODAY?'This '+what+' date has passed.':'';
+const num=v=>Number(v)>0?'':'Enter a number above 0.';
+/* SAMPLE RULES: not approved regulations */
+const CHECKS=[
+ {id:'driver',title:'Driver',att:'I have verified the driver and licence details.',f:[['driver','Driver name',req],['licence','Licence number',req],['expiry','Licence expiry',date('licence expiry'),'date']]},
+ {id:'vehicle',title:'Vehicle',att:'I have verified the vehicle and inspection details.',f:[['unit','Vehicle unit',req],['plate','Plate',req],['inspect','Inspection valid until',date('inspection'),'date']]},
+ {id:'load',title:'Load and route',att:'I have verified the load, seal and destination.',f:[['country','Destination country',req,'select'],['city','Destination city',req],['weight','Load weight (kg)',num],['seal','Seal number',req]]},
+ {id:'customs',title:'Customs',cross:true,att:'I have verified the customs information.',f:[['customs','Customs declaration number',req],['code','Commodity code',v=>/^\d{6,10}$/.test(v||'')?'':'Enter 6 to 10 digits.'],['value','Declared value (USD)',num]]}];
+const checksFor=v=>CHECKS.filter(c=>!c.cross||v.country!=='United States');
+const fieldsFor=v=>checksFor(v).flatMap(c=>c.f.map(f=>({f,c})));
+const invalid=v=>fieldsFor(v).filter(x=>x.f[2](v[x.f[0]])).map(x=>x.f[0]);
+const dur=s=>Math.floor(s/60)+' min '+(s%60)+' s';
+
+function App(){
+ const [screen,setScreen]=useState('queue'),[id,setId]=useState(null),[draft,setDraft]=useState(null),[records,setRecords]=useState({}),[events,setEvents]=useState([]),[msg,setMsg]=useState(''),[sim,setSim]=useState({load:false,rules:false,submit:false});
+ const ship=SHIPS.find(s=>s.id===id);
+ const log=(type,sid,extra)=>setEvents(e=>[...e,{type,sid,at:new Date().toLocaleTimeString(),extra}]);
+ const go=s=>{setScreen(s);window.scrollTo(0,0)};
+ const start=s=>{setId(s.id);setMsg('');log('start',s.id);
+  if(sim.load||sim.rules){setDraft({t:Date.now()});return go('error')}
+  setDraft({t:Date.now(),v:{...s.data},orig:s.data,att:{},pin:invalid(s.data)});go('review')};
+ const leave=()=>{log('abandonment',id);go('queue')};
+ const fallback=()=>{log('fallback',id);go('fallback')};
+
+ const set=(k,c,val)=>{setMsg('');setDraft(x=>{const v={...x.v,[k]:val},att={...x.att,[c]:false};
+   if(k==='country'){att.load=false;att.customs=false;setMsg('Destination changed. Checks were recalculated, so confirm the affected sections again.')}
+   return {...x,v,att}})};
+ const blur=k=>{if(invalid(draft.v).includes(k)&&!draft.pin.includes(k))setDraft(x=>({...x,pin:[...x.pin,k]}))};
+ const change=()=>{setDraft(x=>{const ca=x.v.country==='United States',u={country:ca?'Canada':'United States',city:ca?'Montreal, QC':'Buffalo, NY'};return {...x,v:{...x.v,...u},orig:{...x.orig,...u},att:{},pin:invalid({...x.v,...u})}});setMsg('Dispatch changed this shipment’s destination. Checks were recalculated. Confirm every section again.')};
+
+ const submit=()=>{const v=draft.v,cs=checksFor(v);
+  if(records[id]||invalid(v).length||!cs.every(c=>draft.att[c.id]))return;
+  if(sim.submit){log('submission failed',id);return setMsg('Not submitted. Your entries are still here. Try again or use the current flow.')}
+  const edits=fieldsFor(v).filter(({f})=>(v[f[0]]||'')!==(draft.orig[f[0]]||'')).map(({f})=>({field:f[1],from:draft.orig[f[0]]||'(empty)',to:v[f[0]]}));
+  const rec={user:USER,at:new Date().toLocaleString(),secs:Math.round((Date.now()-draft.t)/1000),edits,values:{...v},checks:cs.map(c=>c.id)};
+  setRecords(r=>r[id]?r:{...r,[id]:rec});log('submission',id,rec.secs);go('success')};
+
+ const field=({f,c})=>{const [k,label,test,type]=f,v=draft.v[k]||'',e=test(v),edited=v!==(draft.orig[k]||'');
+  const p={id:k,value:v,'aria-invalid':!!e,'aria-describedby':e?k+'-e':undefined,onChange:ev=>set(k,c.id,ev.target.value),onBlur:()=>blur(k)};
+  return h('div',{key:k},h('label',{htmlFor:k},label,edited&&h('span',{className:'tag'},'Edited')),
+   type==='select'?h('select',p,['United States','Canada'].map(o=>h('option',{key:o},o))):h('input',{...p,type:type||'text'}),
+   e&&h('div',{className:'err',id:k+'-e'},e))};
+
+ const fb=h('button',{onClick:fallback},'Use current flow'),back=h('button',{onClick:()=>go('queue')},'Back to queue');
+ let body;
+ if(screen==='queue'){body=[h('h1',{key:'t'},'Compliance queue'),h('p',{key:'p',className:'mute'},Object.keys(records).length+' of 3 complete. Sorted by departure time.'),
+  ...[...SHIPS].sort((a,b)=>a.dep.localeCompare(b.dep)).map(s=>{const r=records[s.id],v=r?r.values:s.data,n=invalid(v).length;
+   return h('div',{className:'row',key:s.id},h('span',{className:'time'},s.dep),h('div',{className:'grow'},h('b',null,s.id+' to '+v.city),h('div',null,h('small',null,s.kind+' sample, '+v.driver)),
+     h('div',{className:r?'done':n?'err':'mute'},r?'Complete':n?n+' values need input':'Ready to review')),
+    !r&&h('button',{className:'main',onClick:()=>start(s)},'Start check'))})]}
+ else if(screen==='review'){const v=draft.v,cs=checksFor(v),all=fieldsFor(v),bad=invalid(v),open=cs.filter(c=>!draft.att[c.id]).length,pinned=all.filter(x=>draft.pin.includes(x.f[0]));
+  body=[h('h1',{key:'t'},id+' departs '+ship.dep),h('p',{key:'p',className:'mute'},cs.length+' checks apply. Sample compliance rules, not approved regulations.'),
+   msg&&h('div',{key:'m',className:'note',role:'alert'},msg),
+   pinned.length>0&&h('section',{key:'pin',className:'pin'},h('h2',null,'Needs your input'),pinned.map(field)),
+   ...cs.map(c=>h('section',{key:c.id},h('h2',null,c.title),all.filter(x=>x.c===c&&!draft.pin.includes(x.f[0])).map(field),
+     h('label',{className:'att'},h('input',{type:'checkbox',checked:!!draft.att[c.id],disabled:c.f.some(f=>f[2](v[f[0]])),onChange:e=>{const on=e.target.checked;setDraft(x=>({...x,att:{...x.att,[c.id]:on}}))}}),c.att))),
+   h('p',{key:'why',className:'mute'},bad.length||open?'To submit: '+bad.length+' values to fix, '+open+' confirmations left.':'Ready to submit.'),
+   h('div',{key:'a',className:'acts'},h('button',{className:'main',disabled:!!(bad.length||open),onClick:submit},'Submit checks'),fb,h('button',{onClick:leave},'Back to queue')),
+   h('p',{key:'s'},h('button',{onClick:change},'Test: change shipment during review'))]}
+ else if(screen==='success'){const r=records[id];body=[h('h1',{key:'t',className:'done'},'Checks submitted'),
+   h('section',{key:'s'},[['Shipment ID',id],['Submitted by',r.user],['Time',r.at],['Elapsed',dur(r.secs)]].map(([a,b])=>h('p',{key:a},h('span',{className:'mute'},a+': '),h('b',null,b))),
+    r.edits.map(e=>h('p',{key:e.field},'Edited '+e.field+': '+e.from+' to '+e.to))),h('div',{key:'a',className:'acts'},back)]}
+ else if(screen==='error'){body=[h('h1',{key:'t'},sim.rules?'Compliance rules are unavailable':'Shipment data didn’t load'),h('p',{key:'p'},'No checks are shown for '+id+' so that nothing is guessed or skipped. Complete it in the current flow.'),h('div',{key:'a',className:'acts'},fb,h('button',{onClick:leave},'Back to queue'))]}
+ else body=[h('h1',{key:'t'},'Current flow'),h('p',{key:'p'},'This is a placeholder. '+id+' is still pending and nothing was submitted.'),h('div',{key:'a',className:'acts'},back)];
+
+ const times=events.filter(e=>e.type==='submission').map(e=>e.extra).sort((a,b)=>a-b),m=times.length;
+ return h('main',null,body,h('details',null,h('summary',null,'Test controls and event log'),
+  [['load','Shipment data fails to load'],['rules','Rules unavailable'],['submit','Submission fails']].map(([k,t])=>h('label',{key:k},h('input',{type:'checkbox',checked:sim[k],onChange:e=>setSim({...sim,[k]:e.target.checked})}),' '+t)),
+  h('p',null,'Median completion: '+(m?dur(Math.round((times[Math.floor((m-1)/2)]+times[Math.floor(m/2)])/2)):'no submissions yet')),
+  events.map((e,i)=>h('div',{key:i},h('small',null,e.at+', '+e.sid+', '+e.type+(e.extra!==undefined?' ('+e.extra+' s)':''))))));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteLogic Velocity roadmap</title>
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#13293d;--mute:#526679;--line:#c5d0da;--road:#1f5fbf;
+--qw:#12693f;--mp:#1f5fbf;--fi:#7a5600;--ts:#b3302a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101d2b;--card:#182a3d;--ink:#e8eef4;--mute:#a9bacb;--line:#34495f;--road:#7fb0ff;
+--qw:#6fd3a0;--mp:#8dbaff;--fi:#e8c35a;--ts:#ff9a92;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:32px 20px}
+h1{margin:0;font-size:2.2rem;line-height:1.15}
+h2{font-size:1.25rem;margin:0}
+p{margin:6px 0}
+.mute{color:var(--mute)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+button{font:inherit;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 14px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--road);outline-offset:2px}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.lane{border-top:6px solid var(--road);padding-top:12px}
+.lane:nth-child(3){border-top-style:dashed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:12px}
+h3{font-size:1rem;margin:0 0 8px}
+.badge{display:inline-block;border:1.5px solid currentColor;border-radius:4px;padding:0 8px;font-size:.82rem;font-weight:700}
+.qw{color:var(--qw)}.mp{color:var(--mp)}.fi{color:var(--fi)}.ts{color:var(--ts)}
+.empty{border:2px dashed var(--line);border-radius:8px;padding:14px;margin-top:12px;color:var(--mute)}
+.cut{margin-top:40px;border-top:2px solid var(--line);padding-top:16px}
+.cutgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 20px}
+[hidden]{display:none}
+@media(max-width:760px){.lanes,.cutgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>RouteLogic Velocity roadmap</h1>
+<p class="mute">Team: 2 engineers, 1 designer, 1 CS lead</p>
+<div class="filters" role="group" aria-label="Filter by quadrant"></div>
+<div class="lanes" id="lanes"></div>
+<section class="cut"><h2>Cut List</h2><div class="cutgrid" id="cut"></div></section>
+</main>
+<script>
+const Q={qw:"Quick Win",mp:"Major Project",fi:"Fill-In",ts:"Time Sinker"};
+const lanes=[
+["Now","Pilot: 4 weeks, 3 accounts",[
+["B1 One-Click Compliance Checklist","qw","Directly targets the primary metric; limit it to pre-filling and showing only required checks."]]],
+["Next","GA release: weeks 5–8",[
+["B6 Driver Alert Notifications","mp","Directly targets the moment of misery, but only if it also fixes the sync delay."],
+["B2 Smart Daily Report Auto-Fill","ts","Saves admin time but moves neither anchor, and AI adds accuracy risk."]]],
+["Later","Backlog",[
+["B5 Step Progress Indicator","fi","Shows where users are without making the work faster."],
+["B9 Compliance Audit Trail Export","fi","Useful for audits, but doesn’t speed up logging."],
+["B10 In-App Coordinator Training","fi","Helps new users, but training won’t remove a slow workflow."]]]];
+const cuts=[
+["B3 Shift Handoff Wizard","fi","The 6.8-minute gap is real, but it’s outside this pilot’s two frictions."],
+["B4 Mobile-First Coordinator Dashboard","ts","A broad redesign, with no evidence that mobile access is the problem."],
+["B7 Contextual AI ETA Display","ts","More visibility for a low-adoption feature solves neither friction."],
+["B8 Fleet Analytics Manager View","ts","Serves managers, not coordinators, and could put Reporting CSAT at risk."]];
+const card=([n,q,r])=>`<article class="card" data-q="${q}"><h3>${n}</h3><span class="badge ${q}">${Q[q]}</span><p>${r}</p></article>`;
+document.getElementById("lanes").innerHTML=lanes.map(([n,s,f])=>`<section class="lane"><h2>${n}</h2><p class="mute">${s}</p>${f.length?f.map(card).join(""):'<div class="empty">No features assigned to the pilot.</div>'}</section>`).join("");
+document.getElementById("cut").innerHTML=cuts.map(card).join("");
+const bar=document.querySelector(".filters");
+[["all","All"],...Object.entries(Q)].forEach(([k,label])=>{
+const b=document.createElement("button");
+b.textContent=label;b.setAttribute("aria-pressed",k==="all");
+b.onclick=()=>{
+bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+document.querySelectorAll(".card").forEach(c=>c.hidden=k!=="all"&&c.dataset.q!==k);
+};
+bar.appendChild(b);
+});
+</script>
+</body>
+</html>
